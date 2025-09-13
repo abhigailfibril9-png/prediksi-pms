@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kalender Menstruasi 2025</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(to bottom right, #ffe6f0, #e0f7fa);
+      color: #333;
+    }
+
+    header {
+      text-align: center;
+      padding: 2rem 1rem 1rem;
+      background-color: #ff80ab;
+      color: white;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 2rem;
+    }
+
+    header p {
+      margin-top: 0.5rem;
+      font-size: 1rem;
+      opacity: 0.9;
+    }
+
+    #calendarContainer {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+      padding: 2rem;
+    }
+
+    .month {
+      background-color: #fff;
+      border-radius: 10px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.1);
+      padding: 1rem;
+    }
+
+    .month h2 {
+      text-align: center;
+      color: #d81b60;
+      margin-bottom: 1rem;
+    }
+
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 0.3rem;
+    }
+
+    .day-name, .day {
+      text-align: center;
+      padding: 0.6rem;
+      border-radius: 8px;
+    }
+
+    .day-name {
+      font-weight: bold;
+      background-color: #b2dfdb;
+      color: #004d40;
+    }
+
+    .day {
+      background-color: #f3f3f3;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .day:hover {
+      background-color: #eceff1;
+    }
+
+    .day.menstruasi {
+      background-color: #f8bbd0;
+      color: #880e4f;
+      font-weight: bold;
+      border: 2px solid #ec407a;
+    }
+
+    .inactive {
+      visibility: hidden;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🩸 Kalender Menstruasi 2025</h1>
+    <p>Klik tanggal untuk menandai hari menstruasi. Data akan tersimpan otomatis.</p>
+  </header>
+
+  <div id="calendarContainer"></div>
+
+  <script>
+    const bulanTahun = [
+      { bulan: 0, tahun: 2025 },
+      { bulan: 1, tahun: 2025 },
+      { bulan: 2, tahun: 2025 }
+    ];
+
+    const dayNames = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+
+    let menstruasiDays = JSON.parse(localStorage.getItem("menstruasiDays")) || [];
+
+    function toggleMenstruasi(dateStr) {
+      const index = menstruasiDays.indexOf(dateStr);
+      if (index === -1) {
+        menstruasiDays.push(dateStr);
+      } else {
+        menstruasiDays.splice(index, 1);
+      }
+
+      localStorage.setItem("menstruasiDays", JSON.stringify(menstruasiDays));
+      renderCalendar();
+      checkKonfirmasi();
+    }
+
+    function checkKonfirmasi() {
+      if (menstruasiDays.length === 7) {
+        const sorted = menstruasiDays
+          .map(date => new Date(date))
+          .sort((a, b) => a - b);
+
+        const start = sorted[0];
+        const end = sorted[6];
+
+        const diffDays = Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
+
+        if (diffDays > 21) {
+          alert(`🩸 Siklus menstruasi TIDAK TERATUR (selisih ${diffDays} hari)`);
+        } else {
+          alert(`✅ Siklus menstruasi TERATUR (selisih ${diffDays} hari)`);
+        }
+      }
+    }
+
+    function renderCalendar() {
+      const container = document.getElementById("calendarContainer");
+      container.innerHTML = "";
+
+      bulanTahun.forEach(({ bulan, tahun }) => {
+        const firstDay = new Date(tahun, bulan, 1).getDay();
+        const daysInMonth = new Date(tahun, bulan + 1, 0).getDate();
+
+        const monthDiv = document.createElement("div");
+        monthDiv.className = "month";
+
+        const monthTitle = document.createElement("h2");
+        monthTitle.textContent = new Date(tahun, bulan).toLocaleDateString("id-ID", {
+          month: "long",
+          year: "numeric"
+        });
+        monthDiv.appendChild(monthTitle);
+
+        const grid = document.createElement("div");
+        grid.className = "days-grid";
+
+        for (let i = 0; i < 7; i++) {
+          const dayName = document.createElement("div");
+          dayName.className = "day-name";
+          dayName.textContent = dayNames[i];
+          grid.appendChild(dayName);
+        }
+
+        const offset = (firstDay + 6) % 7;
+        for (let i = 0; i < offset; i++) {
+          const empty = document.createElement("div");
+          empty.className = "inactive";
+          grid.appendChild(empty);
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateStr = `${tahun}-${String(bulan + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const dayEl = document.createElement("div");
+          dayEl.className = "day";
+          dayEl.textContent = day;
+
+          if (menstruasiDays.includes(dateStr)) {
+            dayEl.classList.add("menstruasi");
+          }
+
+          dayEl.addEventListener("click", () => {
+            toggleMenstruasi(dateStr);
+          });
+
+          grid.appendChild(dayEl);
+        }
+
+        monthDiv.appendChild(grid);
+        container.appendChild(monthDiv);
+      });
+    }
+
+    // Inisialisasi saat DOM sudah siap
+    document.addEventListener("DOMContentLoaded", renderCalendar);
+  </script>
+</body>
+</html>
